@@ -1,5 +1,5 @@
 ;; The port and sqcr come from deps.edn, exactly as for a user of the port:
 ;; squint resolves :deps with the clojure CLI.
 {:paths ["test"]
- :deps {io.github.HendrikLevering/missionary-squint {:local/root "."}}
+ :deps {io.github.LeveringIT/missionary {:local/root "."}}
  :output-dir "target"}

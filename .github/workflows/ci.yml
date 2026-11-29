@@ -1,9 +1,9 @@
-# Every push to main (development happens on main; there are no pull
+# Every push to master (development happens on master; there are no pull
 # requests). Based on sqcr's CI.
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 # A newer push supersedes a run that is still going.

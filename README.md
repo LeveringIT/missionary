@@ -25,8 +25,8 @@ commit:
 
 ```clojure
 {:paths ["src"]
- :deps {io.github.HendrikLevering/missionary-squint
-        {:git/url "https://github.com/HendrikLevering/missionary-squint.git"
+ :deps {io.github.LeveringIT/missionary
+        {:git/url "https://github.com/LeveringIT/missionary.git"
          :git/sha "<commit>"}}}
 ```
 
