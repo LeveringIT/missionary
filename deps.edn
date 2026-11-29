@@ -1,0 +1,18 @@
+;; Lets squint projects depend on this port with a single entry in their
+;; squint.edn `:deps` (squint resolves it with the clojure CLI, transitive
+;; dependencies included). Pinned by commit SHA.
+{:paths ["src"]
+ :deps {;; sqcr v0.2.1; it has no deps.edn, so its manifest is declared and
+        ;; tools.deps uses the default :paths ["src"]
+        io.github.HendrikLevering/sqcr
+        {:git/url "https://github.com/HendrikLevering/sqcr.git"
+         :git/sha "db3fdedf4bc7b02fd41208b700dbbf5ce9436a0e"
+         :deps/manifest :deps}}
+
+ :aliases
+ {;; Compiling code that uses the port inside the JVM with squint's JVM
+  ;; compiler (test-jvm/). Run with `npm run test:jvm`, which first
+  ;; precompiles the port's runtime JS into target/.
+  :jvm-test {:extra-paths ["test-jvm"]
+             :extra-deps {io.github.squint-cljs/squint {:mvn/version "0.16.214"}}
+             :main-opts ["-m" "de.levering-it.missionary.jvm-compile-test"]}}}

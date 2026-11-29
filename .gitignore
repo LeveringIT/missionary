@@ -1,0 +1,8 @@
+# dependencies and build output
+node_modules/
+target/
+
+# editor tooling (clojure-lsp, clj-kondo)
+.lsp/
+.clj-kondo/
+.cpcache/

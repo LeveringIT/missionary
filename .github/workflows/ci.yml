@@ -1,0 +1,114 @@
+# Every push to main (development happens on main; there are no pull
+# requests). Based on sqcr's CI.
+name: CI
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push supersedes a run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Actions are pinned to commit SHAs (tags can be moved); the token is
+# read-only.
+permissions:
+  contents: read
+
+env:
+  # The clojure CLI resolves squint.edn's :deps (the port and sqcr, from
+  # deps.edn). Official installer, pinned by version and checksum; it verifies
+  # the tools tarball's checksum itself. Java is preinstalled on the runners.
+  CLOJURE_CLI_VERSION: 1.12.6.1673
+  CLOJURE_CLI_INSTALLER_SHA256: 5ae63b082ed33bf4c29bf1a8317c5c15249d1bc753676b2f5177fb3804ad6f77
+
+jobs:
+  # The fast suite: upstream's test suite (185 tests) and the timed scenarios.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Node versions on the pinned squint; the squint versions sqcr supports
+        # (its peer range, as in package.json) on the newest Node.
+        include:
+          - { node: 22, squint: pinned }
+          - { node: 24, squint: pinned }
+          - { node: 24, squint: 0.14.210 } # oldest supported
+          - { node: 24, squint: 0.15.212 }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - name: Install the clojure CLI
+        run: |
+          curl -sSLf -o "$RUNNER_TEMP/linux-install.sh" \
+            "https://github.com/clojure/brew-install/releases/download/$CLOJURE_CLI_VERSION/linux-install.sh"
+          echo "$CLOJURE_CLI_INSTALLER_SHA256  $RUNNER_TEMP/linux-install.sh" | sha256sum -c
+          sudo bash "$RUNNER_TEMP/linux-install.sh"
+      - run: npm ci
+      - if: matrix.squint != 'pinned'
+        run: npm install --no-save squint-cljs@${{ matrix.squint }}
+      - run: npm test
+
+  # The slow suite: the examples of missionary's guides and tutorials, which
+  # keep the docs' delays (about 20s).
+  slow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install the clojure CLI
+        run: |
+          curl -sSLf -o "$RUNNER_TEMP/linux-install.sh" \
+            "https://github.com/clojure/brew-install/releases/download/$CLOJURE_CLI_VERSION/linux-install.sh"
+          echo "$CLOJURE_CLI_INSTALLER_SHA256  $RUNNER_TEMP/linux-install.sh" | sha256sum -c
+          sudo bash "$RUNNER_TEMP/linux-install.sh"
+      - run: npm ci
+      - run: npm run test:slow
+
+  # The port relies on squint behaviour (and works around squint bugs); this
+  # job reports when the newest squint release breaks it.
+  squint-latest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install the clojure CLI
+        run: |
+          curl -sSLf -o "$RUNNER_TEMP/linux-install.sh" \
+            "https://github.com/clojure/brew-install/releases/download/$CLOJURE_CLI_VERSION/linux-install.sh"
+          echo "$CLOJURE_CLI_INSTALLER_SHA256  $RUNNER_TEMP/linux-install.sh" | sha256sum -c
+          sudo bash "$RUNNER_TEMP/linux-install.sh"
+      - run: npm ci
+      - run: npm install --no-save squint-cljs@latest
+      - run: npm test
+
+  # Code using the port compiled inside a JVM process with squint's JVM
+  # compiler (macros run in the JVM, passed as :macros), as an app compiling to
+  # JS on the server would. See test-jvm/.
+  jvm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install the clojure CLI
+        run: |
+          curl -sSLf -o "$RUNNER_TEMP/linux-install.sh" \
+            "https://github.com/clojure/brew-install/releases/download/$CLOJURE_CLI_VERSION/linux-install.sh"
+          echo "$CLOJURE_CLI_INSTALLER_SHA256  $RUNNER_TEMP/linux-install.sh" | sha256sum -c
+          sudo bash "$RUNNER_TEMP/linux-install.sh"
+      - run: npm ci
+      - run: npm run test:jvm

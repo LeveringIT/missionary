@@ -1,0 +1,25 @@
+{
+  "name": "missionary-squint",
+  "version": "0.1.0",
+  "description": "Port of missionary (leonoel/missionary) to squint, on sqcr coroutines",
+  "license": "EPL-2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "squint compile",
+    "test": "npm run build && node target/runner.mjs && node target/de/levering_it/missionary/timed_scenarios.mjs",
+    "test:slow": "npm run build && node target/slow_runner.mjs",
+    "test:all": "npm test && node target/slow_runner.mjs && clojure -M:jvm-test",
+    "test:jvm": "npm run build && clojure -M:jvm-test"
+  },
+  "peerDependencies": {
+    "squint-cljs": ">=0.14.210 <0.17.0"
+  },
+  "devDependencies": {
+    "squint-cljs": "0.16.214"
+  },
+  "keywords": []
+}
