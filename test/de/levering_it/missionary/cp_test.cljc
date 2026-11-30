@@ -182,3 +182,25 @@
                 (l/terminate :child1)
                 err))
             (l/check #{2}))))))
+(deftest ident-failure-after-success
+  ;; A failed choice has its iterator cleared; the error path in step must
+  ;; not try to cancel it again.
+  (is (= [] (lc/run
+              (l/store
+                (cp (?< (l/flow :input)))
+                (l/spawn :main
+                  (l/notified :main))
+                (l/transfer :main
+                  (l/spawned :input
+                    (l/notify :input))
+                  (l/transferred :input
+                    0))
+                (l/check #{0})
+                (l/notify :input
+                  (l/notified :main))
+                (l/crash :main
+                  (l/crashed :input
+                    err))
+                (l/check #{err})
+                (l/terminate :input
+                  (l/terminated :main)))))))

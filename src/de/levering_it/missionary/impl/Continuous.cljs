@@ -73,7 +73,8 @@
                        (set! (.-prev ch) nil)
                        (set! (.-next ch) nil)
                        (set! (.-choice ps) nil)
-                       ((.-iterator ch))))
+                       ;; nil when this choice's flow just failed in pull
+                       (when-some [it (.-iterator ch)] (it))))
                    (set! (.-notifier ps) nil) e))]
       (set! (.-fiber F/state) f) r)))
 
