@@ -204,3 +204,33 @@
                 (l/check #{err})
                 (l/terminate :input
                   (l/terminated :main)))))))
+
+(deftest cancel-after-caught-failure
+  ;; :b fails in pull (iterator cleared), the body catches it, then main is
+  ;; cancelled: when :a terminates, detach makes :b the top choice and top
+  ;; must not call its cleared iterator.
+  (is (= [] (lc/run
+              (l/store
+                (cp (do (?< (l/flow :a))
+                        (try (?< (l/flow :b))
+                             (catch :default _ :caught))))
+                (l/spawn :main
+                  (l/notified :main))
+                (l/transfer :main
+                  (l/spawned :a
+                    (l/notify :a))
+                  (l/transferred :a 0)
+                  (l/spawned :b
+                    (l/notify :b))
+                  (l/transferred :b 1))
+                (l/check #{1})
+                (l/notify :b
+                  (l/notified :main))
+                (l/transfer :main
+                  (l/crashed :b err))
+                (l/check #{:caught})
+                (l/cancel :main
+                  (l/cancelled :a))
+                (l/terminate :a)
+                (l/terminate :b
+                  (l/terminated :main)))))))

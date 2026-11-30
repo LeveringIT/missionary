@@ -19,7 +19,8 @@
 
 (defn top [^Choice ch]
   (when-not (.-live (.-process ch))
-    ((.-iterator ch))))
+    ;; nil when this choice's flow just failed in pull
+    (when-some [it (.-iterator ch)] (it))))
 
 (defn detach [^Choice ch]
   (let [ps (.-process ch)
@@ -55,7 +56,8 @@
             (set! (.-next p) n)
             (set! (.-prev n) p)
             (set! (.-choice ps) p)
-            ((.-iterator c))
+            ;; nil when this choice's flow just failed in pull
+            (when-some [it (.-iterator c)] (it))
             (recur)))))))
 
 (defn step [^Process ps cr]
@@ -156,7 +158,8 @@
   (when (.-live ps)
     (set! (.-live ps) false)
     (when-some [ch (.-choice ps)]
-      ((.-iterator (.-next ch))))))
+      ;; nil when this choice's flow just failed in pull
+      (when-some [it (.-iterator (.-next ch))] (it)))))
 
 (defn push [^Choice ch]
   (let [ps (.-process ch)
